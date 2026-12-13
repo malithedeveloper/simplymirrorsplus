@@ -128,6 +128,19 @@ deps.modmenu = "21.0.1"
 [neoforge."26.3"]
 deps.neoforge = "26.3.0.118"
 
+["26.4"]
+mc.min = "26.4"
+mc.max = "26.4"
+pack.min = "104"
+pack.max = "129"
+
+[fabric."26.4"]
+deps.fabric_api = "0.169.3+26.4"
+deps.modmenu = "22.0.0-rc.1"
+
+[neoforge."26.4"]
+deps.neoforge = "26.4.0.25-beta"
+
 ["1.17.1"]
 mc.min = "1.17.1"
 mc.max = "1.17.1"

@@ -50,7 +50,7 @@ public final class GlMirrorBackdrop {
         +"else{vec3 d=direction();c=texture(Image,vec2(atan(d.z,d.x)*.15915494+.5,acos(clamp(d.y,-1.,1.))*.31830989)).rgb;}\n"
         +"FragColor=vec4(c,1.);}";
     /** How far a backdrop reaches past its mirror, in blocks, so that the image's smoothed border never shows an edge. */
-    private static final double MARGIN=.25;
+    public static final double MARGIN=.25;
 
     private static final class Picture {
         final int texture,width,height;
@@ -160,22 +160,33 @@ public final class GlMirrorBackdrop {
     }
 
     private Picture picture(MirrorBackdrop.Kind kind,String image,Path folder) {
-        if(kind==MirrorBackdrop.Kind.COLOR||kind==MirrorBackdrop.Kind.GRADIENT||kind==MirrorBackdrop.Kind.BLOCK)return null;
-        String key=kind==MirrorBackdrop.Kind.END?"end":"file:"+image;
+        String key=pictureKey(kind,image);
+        if(key==null)return null;
         if(pictures.containsKey(key))return pictures.get(key);
-        Picture loaded=null;
+        Picture loaded=upload(picture(key,kind,image,folder),kind==MirrorBackdrop.Kind.END);
+        pictures.put(key,loaded);
+        return loaded;
+    }
+
+    /** Names the picture a backdrop shows, for caching it; null for the kinds that show none. */
+    public static String pictureKey(MirrorBackdrop.Kind kind,String image) {
+        if(kind==MirrorBackdrop.Kind.COLOR||kind==MirrorBackdrop.Kind.GRADIENT||kind==MirrorBackdrop.Kind.BLOCK)return null;
+        return kind==MirrorBackdrop.Kind.END?"end":"file:"+image;
+    }
+
+    /** Reads the picture named by {@link #pictureKey}; null when there is none or it cannot be read. */
+    public static BufferedImage picture(String key,MirrorBackdrop.Kind kind,String image,Path folder) {
         try {
-            if(kind==MirrorBackdrop.Kind.END)loaded=upload(game("assets/minecraft/textures/environment/end_sky.png"),true);
-            else if(image!=null&&!image.isEmpty()&&folder!=null) {
+            if(kind==MirrorBackdrop.Kind.END)return game("assets/minecraft/textures/environment/end_sky.png");
+            if(image!=null&&!image.isEmpty()&&folder!=null) {
                 // Only a plain file name is accepted, so a config value cannot point outside the folder.
                 Path file=folder.resolve(java.nio.file.Paths.get(image).getFileName().toString());
-                if(Files.isRegularFile(file))try(InputStream in=Files.newInputStream(file)) { loaded=upload(ImageIO.read(in),false); }
+                if(Files.isRegularFile(file))try(InputStream in=Files.newInputStream(file)) { return ImageIO.read(in); }
             }
         } catch(IOException|RuntimeException exception) {
             LOGGER.log(Level.WARNING,"Could not load mirror background "+key,exception);
         }
-        pictures.put(key,loaded);
-        return loaded;
+        return null;
     }
 
     /** Reads a texture from the game's own jar; resource packs do not apply to it. */

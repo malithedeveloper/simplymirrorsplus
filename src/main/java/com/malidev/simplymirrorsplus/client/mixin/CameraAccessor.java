@@ -13,6 +13,10 @@ public interface CameraAccessor {
     //@org.spongepowered.asm.mixin.gen.Accessor("detached") void simplymirrorsplus$detached(boolean detached);
     //? if >=26.1 {
     /*@org.spongepowered.asm.mixin.gen.Accessor("detached") void simplymirrorsplus$detached(boolean detached);
+    //? if >=26.4 {
+    /^@org.spongepowered.asm.mixin.gen.Accessor("cullFrustum") void simplymirrorsplus$cullFrustum(net.minecraft.client.renderer.culling.Frustum frustum);
+    ^///?} else {
     @Invoker("prepareCullFrustum") void simplymirrorsplus$frustum(org.joml.Matrix4fc view,org.joml.Matrix4f projection,Vec3 position);
+    //?}
     *///?}
 }

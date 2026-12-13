@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  Mirrors that reflect the world live, for Minecraft 1.14.4 to 26.3 on Fabric, Forge and NeoForge.
+  Mirrors that reflect the world live, for Minecraft 1.14.4 to 26.4 on Fabric, Forge and NeoForge.
 </p>
 
 Simply Mirrors Plus is based on [Simply Mirrors](https://github.com/UpperMoon0/Simply-Mirrors) by NsTut.
@@ -92,7 +92,7 @@ Settings are stored in `config/simplymirrorsplus.properties`. The settings of si
 
 | Minecraft | Loaders |
 | --- | --- |
-| 26.3, 26.2, 26.1.2 | Fabric, NeoForge |
+| 26.4, 26.3, 26.2, 26.1.2 | Fabric, NeoForge |
 | 26.1.1, 26.1 | Fabric |
 | 1.21.11, 1.21.10, 1.21.8, 1.21.5, 1.21.4, 1.21.3, 1.21.1 | Fabric, NeoForge |
 | 1.20.6, 1.20.4 | Fabric, NeoForge |
@@ -100,7 +100,7 @@ Settings are stored in `config/simplymirrorsplus.properties`. The settings of si
 | 1.20.1, 1.19.4, 1.19.3, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.15.2 | Fabric, Forge |
 | 1.14.4 | Fabric |
 
-Each jar is built for one Minecraft version. The 1.21.10 jars also run on 1.21.9. Fabric builds need [Fabric API](https://modrinth.com/mod/fabric-api).
+Each jar is built for one Minecraft version. The 1.21.10 jars also run on 1.21.9. Fabric builds need [Fabric API](https://modrinth.com/mod/fabric-api). From 26.2 on, the mirrors work with both of the game's graphics APIs, OpenGL and Vulkan.
 
 ## Building
 

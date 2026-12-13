@@ -16,7 +16,14 @@ import net.minecraft.client.renderer.GameRenderer;
 /** Puts the reflections on the mirrors once the player's own view of the world has been drawn. */
 @Mixin(value=LevelRenderer.class,priority=900)
 public abstract class LevelRendererMixin {
-    //? if >=26.3 {
+    //? if >=26.4 {
+    /*@Inject(method="render",at=@At("TAIL"))
+    private void simplymirrorsplus$reflect(com.mojang.blaze3d.resource.GraphicsResourceAllocator allocator,boolean outline,
+            net.minecraft.client.renderer.state.level.CameraRenderState camera,com.mojang.blaze3d.buffers.GpuBufferSlice fog,boolean consistentDepth,CallbackInfo ci) {
+        // 26.4 takes the fog colour and the sky from the camera state instead of arguments.
+        com.malidev.simplymirrorsplus.client.ExtractRenderer.render(allocator,net.minecraft.client.Minecraft.getInstance().getDeltaTracker(),camera,camera.viewRotationMatrix,fog,camera.fogData.color,true);
+    }
+    *///?} else if >=26.3 {
     /*@Inject(method="render",at=@At("TAIL"))
     private void simplymirrorsplus$reflect(com.mojang.blaze3d.resource.GraphicsResourceAllocator allocator,boolean outline,
             net.minecraft.client.renderer.state.level.CameraRenderState camera,com.mojang.blaze3d.buffers.GpuBufferSlice fog,org.joml.Vector4f color,boolean sky,

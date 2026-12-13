@@ -48,6 +48,7 @@ stonecutter {
         minecraft("26.1.2", "fabric", "neoforge")
         minecraft("26.2", "fabric", "neoforge")
         minecraft("26.3", "fabric", "neoforge")
+        minecraft("26.4", "fabric", "neoforge")
         vcsVersion = "1.21.4-fabric"
     }
 }
@@ -58,7 +59,8 @@ stonecutter {
 gradle.lifecycle.beforeProject {
     val properties = extensions.extraProperties
     if (name.endsWith("-fabric")) {
-        properties["loomx.loom_version"] = "1.19.4"
+        // Loom 1.19 cannot read the 26.4 version manifest; the older targets stay on it so their jars do not change.
+        properties["loomx.loom_version"] = if (name.startsWith("26.4")) "1.20.2" else "1.19.4"
     } else if (name.endsWith("-forge")) {
         // Architectury Loom is the one maintained toolchain that still covers Forge 1.16.5.
         properties["loom.platform"] = "forge"

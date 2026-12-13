@@ -18,6 +18,11 @@ stonecutter parameters {
         replace("com.mojang.blaze3d.opengl.GlTexture", "com.mojang.renderpearl.backend.opengl.GlTexture")
         replace("com.mojang.blaze3d.GpuFormat", "com.mojang.renderpearl.api.GpuFormat")
     }
+    // Minecraft 26.4 reads block sounds from data files; the code names them by key.
+    replacements.string(current.parsed >= "26.4") {
+        replace("net.minecraft.world.level.block.SoundType", "net.minecraft.world.level.block.sounds.BlockSoundSets")
+        replace("SoundType.GLASS", "BlockSoundSets.GLASS")
+    }
 }
 
 // One folder with every release jar, ready to upload.

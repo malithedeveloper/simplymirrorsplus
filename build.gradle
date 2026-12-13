@@ -146,6 +146,12 @@ processResources {
     // that must not name the formats it supports, the data format one that must. Both loaders write the file themselves when it is missing.
     if (at('>=1.21.9 <26.1')) exclude('pack.mcmeta')
     if (!chisels) exclude('data/chiselsandbits/**')
+    // Shaders for the render API drawing, used on Vulkan from 26.2 on.
+    if (at('<26.2')) exclude('assets/*/shaders/**')
+    // 26.2 links shader inputs by name and imports with its own directive; the sources are written for 26.3 and later.
+    if (at('<26.3')) filesMatching('assets/*/shaders/**') {
+        filter { line -> line.startsWith('#extension GL_ARB_separate_shader_objects') ? null : line.replace('#include ', '#moj_import ').replaceFirst(/^layout\(location = \d+\) /, '') }
+    }
 
     // The sources hold the current data layout; older games get it converted here.
     eachFile { file ->

@@ -55,7 +55,9 @@ public final class MirrorBlockEntity extends BlockEntity {
     //?}
 
     // Clients learn the frame with the chunk and again whenever it changes.
-    //? if >=1.20.5 {
+    //? if >=26.4 {
+    /*@Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) { return saveWithoutMetadata(registries); }
+    *///?} else if >=1.20.5 {
     @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
     //?} else if >=1.18 {
     /*@Override public net.minecraft.nbt.CompoundTag getUpdateTag() { return saveWithoutMetadata(); }

@@ -32,6 +32,11 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
     final GlMirrorBackdrop backdrop=new GlMirrorBackdrop();
     final GlMirrorUi screen=new GlMirrorUi();
     final GlMirrorFrames frameDrawer=new GlMirrorFrames();
+    //? if >=26.2 {
+    /*final PipelineMirrors pipelines=new PipelineMirrors();
+    *///?}
+    /** True while the game runs on a graphics backend other than OpenGL; the mirrors then draw through {@link PipelineMirrors}. */
+    boolean drawWithPipelines;
     /** Frame block id of every framed mirror block found by the last search, by packed position. */
     private final java.util.Map<Long,String> frames=new java.util.HashMap<Long,String>();
     /** Where each frame block's texture sits in the block atlas: u0, v0, u1, v1. */
@@ -69,6 +74,9 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
         INSTANCE.backdrop.close();
         INSTANCE.screen.close();
         INSTANCE.frameDrawer.close();
+        //? if >=26.2 {
+        /*INSTANCE.pipelines.release();
+        *///?}
         INSTANCE.sprites.clear();
         INSTANCE.releaseResources();
         redirect=null;
@@ -100,11 +108,14 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
         *///?}
         // Reprojected and downscaled images do not land on texel centres, so they need linear filtering.
         //? if >=1.21.9 {
-        /*int bound=glGetInteger(GL_TEXTURE_BINDING_2D);
-        glBindTexture(GL_TEXTURE_2D,colorTexture(target));
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
-        glBindTexture(GL_TEXTURE_2D,bound);
+        /*// Off OpenGL the filter is chosen with the sampler at each draw.
+        if(!drawWithPipelines) {
+            int bound=glGetInteger(GL_TEXTURE_BINDING_2D);
+            glBindTexture(GL_TEXTURE_2D,colorTexture(target));
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+            glBindTexture(GL_TEXTURE_2D,bound);
+        }
         *///?} else if >=1.21.5 {
         /*target.setFilterMode(com.mojang.blaze3d.textures.FilterMode.LINEAR);
         *///?} else {
@@ -121,7 +132,7 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
 
     @Override public int colorTexture(Object target) {
         //? if >=1.21.5 {
-        /*return glId(((RenderTarget)target).getColorTexture());
+        /*return drawWithPipelines?0:glId(((RenderTarget)target).getColorTexture());
         *///?} else if >=1.16 {
         return ((RenderTarget)target).getColorTextureId();
         //?} else {
@@ -129,7 +140,13 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
         *///?}
     }
 
-    //? if >=1.21.5 {
+    //? if >=26.4 {
+    /*/^* NeoForge's validation layer wraps textures, so the OpenGL one may sit a level down. 26.4 hides GlTexture behind this interface. ^/
+    static int glId(Object texture) { return ((com.mojang.renderpearl.backend.opengl.FrameBufferAttachment)GpuTextures.unwrap(texture)).glId(); }
+
+    /^* False on a graphics backend the mirrors cannot draw with, such as Vulkan. ^/
+    static boolean openGl(RenderTarget main) { return GpuTextures.unwrap(main.getColorTexture()) instanceof com.mojang.renderpearl.backend.opengl.FrameBufferAttachment; }
+    *///?} else if >=1.21.5 {
     /*/^* NeoForge's validation layer wraps textures, so the OpenGL one may sit a level down. ^/
     static int glId(Object texture) { return ((com.mojang.blaze3d.opengl.GlTexture)GpuTextures.unwrap(texture)).glId(); }
 
@@ -260,7 +277,10 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
         MirrorSettingsScreen settings=(MirrorSettingsScreen)currentScreen(mc);
         MirrorUi ui=settings.ui;
         RenderTarget main=mainTarget();
-        //? if >=1.21.5 {
+        //? if >=26.2 {
+        /*// The screen can be open before any world is drawn, so the backend is checked here as well.
+        INSTANCE.drawWithPipelines=!openGl(main);
+        *///?} else if >=1.21.5 {
         /*if(!openGl(main))return;
         *///?}
         //? if >=1.15 {
@@ -269,14 +289,25 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
         /*com.mojang.blaze3d.platform.Window window=mc.window;
         *///?}
         // The mouse is reported in window units, which differ from pixels on high-density displays.
+        //? if >=26.4 {
+        /*ui.mouse(mc.mouseHandler.getScaledXPos(window)*main.width/Math.max(1,window.getGuiScaledWidth()),
+            mc.mouseHandler.getScaledYPos(window)*main.height/Math.max(1,window.getGuiScaledHeight()));
+        *///?} else {
         double scaleX=(double)main.width/Math.max(1,window.getScreenWidth()),scaleY=(double)main.height/Math.max(1,window.getScreenHeight());
         ui.mouse(mc.mouseHandler.xpos()*scaleX,mc.mouseHandler.ypos()*scaleY);
+        //?}
         settings.frame(main.width,main.height,previewAspect());
         boolean changed=ui.paint(main.width,main.height);
         settings.picked();
         int[] area=ui.previewArea(),space=ui.previewSpace();
         INSTANCE.engine.requestPreview(settings.previewed(),space[2],space[3]);
         RenderTarget preview=INSTANCE.engine.previewTarget();
+        //? if >=26.2 {
+        /*if(INSTANCE.drawWithPipelines) {
+            INSTANCE.pipelines.screen(main,changed?ui.pixels():null,main.width,main.height,area,preview==null?null:preview.getColorTextureView(),INSTANCE.engine.previewFrame());
+            return;
+        }
+        *///?}
         //? if >=1.21.5 {
         /*int oldDraw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         if(INSTANCE.compositeFramebuffer==0)INSTANCE.compositeFramebuffer=glGenFramebuffers();
@@ -298,7 +329,12 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
     }
 
     /** Reads the pictures in the backgrounds folder again, after one was added or replaced. */
-    public static void reloadPictures() { INSTANCE.backdrop.reload(); }
+    public static void reloadPictures() {
+        INSTANCE.backdrop.reload();
+        //? if >=26.2 {
+        /*INSTANCE.pipelines.reloadPictures();
+        *///?}
+    }
 
     /** Width over height of the mirror in the current preview picture, 0 without one. */
     public static float previewAspect() {
@@ -373,6 +409,12 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
     void backdrop(RenderTarget into,MirrorEngine.Capture<RenderTarget> capture) {
         if(capture.backdrop.kind==MirrorBackdrop.Kind.END)return;
         float[] viewProjection=capture.self.viewProjection();
+        //? if >=26.2 {
+        /*if(drawWithPipelines) {
+            pipelines.backdrop(into,capture.backdrop,MirrorConfig.pictures(),blockAtlasView(),blockSprite(capture.backdrop),viewProjection,capture.surface,capture.self.eye,capture.panels);
+            return;
+        }
+        *///?}
         //? if >=1.21.5 {
         /*int oldDraw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         if(compositeFramebuffer==0)compositeFramebuffer=glGenFramebuffers();
@@ -394,6 +436,12 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
 
     @Override public void composite(RenderTarget into,RenderTarget source,float[] viewProjection,double[] eye,float[] sourceViewProjection,double[] sourceEye,List<MirrorSurface> faces) {
         RenderTarget target=into==null?mainTarget():into;
+        //? if >=26.2 {
+        /*if(drawWithPipelines) {
+            pipelines.composite(target,source.getColorTextureView(),viewProjection,eye,sourceViewProjection,sourceEye,faces);
+            return;
+        }
+        *///?}
         //? if >=1.21.5 {
         /*// These versions have no bindable target, so the composite draws through a framebuffer of its own.
         int oldDraw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
@@ -424,6 +472,13 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
         if(framedPlanes==null)framedPlanes=framedPlanes();
         if(framedPlanes.isEmpty())return;
         RenderTarget target=into==null?mainTarget():into;
+        //? if >=26.2 {
+        /*if(drawWithPipelines) {
+            drawFrames(viewProjection,eye);
+            pipelines.drawFrames(target,blockAtlasView());
+            return;
+        }
+        *///?}
         //? if >=1.21.5 {
         /*int oldDraw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         if(compositeFramebuffer==0)compositeFramebuffer=glGenFramebuffers();
@@ -459,7 +514,7 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
 
     private void drawFrames(float[] viewProjection,double[] eye) {
         Minecraft mc=Minecraft.getInstance();
-        int atlas=blockAtlas();
+        int atlas=drawWithPipelines?0:blockAtlas();
         for(Object[] plane:framedPlanes) {
             @SuppressWarnings("unchecked") List<MirrorSurface> faces=(List<MirrorSurface>)plane[1];
             MirrorSurface first=faces.get(0);
@@ -467,14 +522,30 @@ public abstract class MirrorRenderer implements MirrorEngine.Platform<RenderTarg
             if(sprite==null||!first.frontFacing(eye[0],eye[1],eye[2],0))continue;
             // The frame is as bright as the air in front of the mirror; it is not lit per pixel like a block.
             float light=.35f+.65f*mc.level.getMaxLocalRawBrightness(query.set(first.x+first.nx,first.y+first.ny,first.z+first.nz))/15f;
+            //? if >=26.2 {
+            /*if(drawWithPipelines) { pipelines.frame(sprite,light,viewProjection,eye,faces);continue; }
+            *///?}
             frameDrawer.draw(atlas,sprite,light,viewProjection,eye[0],eye[1],eye[2],faces);
         }
     }
 
+    //? if >=26.2 {
+    /*/^* The texture that holds every block's texture, for {@link PipelineMirrors}. ^/
+    private static com.mojang.blaze3d.textures.GpuTextureView blockAtlasView() {
+        //? if >=26.4 {
+        /^return Minecraft.getInstance().getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).textureView();
+        ^///?} else {
+        return Minecraft.getInstance().getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        //?}
+    }
+    *///?}
+
     /** OpenGL name of the texture that holds every block's texture. */
     private static int blockAtlas() {
         Minecraft mc=Minecraft.getInstance();
-        //? if >=1.21.5 {
+        //? if >=26.4 {
+        /*return glId(mc.getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).textureView().texture());
+        *///?} else if >=1.21.5 {
         /*return glId(mc.getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).getTexture());
         *///?} else {
         return mc.getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).getId();

@@ -557,7 +557,17 @@ public final class MirrorSettingsScreen extends Screen {
     String previewed() { return page==Page.BLOCKS?"":!selected.isEmpty()?selected:mirrors.isEmpty()?"":mirrors.get(0).id; }
 
     //? if >=26.1 {
-    /*@Override public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {
+    /*//? if >=26.4 {
+    /^@Override public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        behind(painter(graphics));
+    }
+    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        over(painter(graphics),graphics.mouseX(),graphics.mouseY());
+    }
+    ^///?} else {
+    @Override public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {
         super.extractBackground(graphics,mouseX,mouseY,partial);
         behind(painter(graphics));
     }
@@ -565,6 +575,7 @@ public final class MirrorSettingsScreen extends Screen {
         super.extractRenderState(graphics,mouseX,mouseY,partial);
         over(painter(graphics),mouseX,mouseY);
     }
+    //?}
     private Painter painter(final net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         return new Painter() {
             @Override public void fill(int x0,int y0,int x1,int y1,int argb) { graphics.fill(x0,y0,x1,y1,argb); }

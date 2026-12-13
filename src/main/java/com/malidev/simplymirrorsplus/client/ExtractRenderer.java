@@ -57,7 +57,12 @@ public final class ExtractRenderer extends MirrorRenderer {
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null||mc.player==null)return;
         RenderTarget main=mainTarget();
+        //? if >=26.2 {
+        /^// From 26.2 the game can run on Vulkan; the mirrors then draw through the game's render API.
+        INSTANCE.drawWithPipelines=!openGl(main);
+        ^///?} else {
         if(!openGl(main))return;
+        //?}
         ExtractRenderer self=(ExtractRenderer)INSTANCE;
         float partial=delta.getGameTimeDeltaPartialTick(false);
         Matrix4f savedView=new Matrix4f(mainViewMatrix);
@@ -98,7 +103,8 @@ public final class ExtractRenderer extends MirrorRenderer {
             mc.smartCull=oldSmartCull;reflectionProjection=null;redirect=null;
             RenderSystem.setGlobalSettingsUniform(savedGlobals);RenderSystem.setProjectionMatrix(savedProj,savedType);RenderSystem.setShaderFog(savedFog);
             if(self.captured) {
-                ShaderReflection.end();
+                // Shader packs run on OpenGL only; elsewhere there is no clip plane to switch off.
+                if(!self.drawWithPipelines)ShaderReflection.end();
                 visible.clear();visible.addAll(savedVisible);
                 //? if >=26.2 {
                 /^state.cameraRenderState=mainCameraState;
@@ -170,7 +176,14 @@ public final class ExtractRenderer extends MirrorRenderer {
         accessor.simplymirrorsplus$rotation(surface.ny!=0?parentCamera.yRot():surface.nz!=0?180-parentCamera.yRot():-parentCamera.yRot(),surface.ny!=0?-parentCamera.xRot():parentCamera.xRot());
         accessor.simplymirrorsplus$detached(true);
         virtual.tick();
+        //? if >=26.4 {
+        /^// 26.4 builds the cull frustum from the window's projection; the reflection needs its own.
+        var frustum=new net.minecraft.client.renderer.culling.Frustum(view,perspective);
+        frustum.prepare(eye.x,eye.y,eye.z);
+        accessor.simplymirrorsplus$cullFrustum(frustum);
+        ^///?} else {
         accessor.simplymirrorsplus$frustum(view,perspective,eye);
+        //?}
         self.camera=virtual;
         var visible=visibleSections();
         if(sodium) {
@@ -211,7 +224,7 @@ public final class ExtractRenderer extends MirrorRenderer {
         if(players)keepOnlyPlayersOverEndSky(state);
         RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(into.getColorTexture(),players?0xff000000:0xff9db7ca,into.getDepthTexture(),1.0);
         //?}
-        int oldFront=glGetInteger(GL_FRONT_FACE);
+        int oldFront=drawWithPipelines?0:glGetInteger(GL_FRONT_FACE);
         var modelView=RenderSystem.getModelViewStack();
         modelView.pushMatrix();
         modelView.identity();
@@ -230,8 +243,10 @@ public final class ExtractRenderer extends MirrorRenderer {
                 mc.options.getMenuBackgroundBlurriness(),eye,mc.options.textureFiltering().get()==net.minecraft.client.TextureFilteringMethod.RGSS);
             //?}
             RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(projection),ProjectionType.PERSPECTIVE);
-            glFrontFace(GL_CCW);
-            //? if >=26.3 {
+            if(!drawWithPipelines)glFrontFace(GL_CCW);
+            //? if >=26.4 {
+            /^mc.levelRenderer.render(allocator,false,state.cameraRenderState,fog,false);
+            ^///?} else if >=26.3 {
             /^mc.levelRenderer.render(allocator,false,state.cameraRenderState,fog,new Vector4f(color),players||sky,false);
             ^///?} else {
             mc.levelRenderer.render(allocator,delta,false,state.cameraRenderState,view,fog,new Vector4f(color),players||sky);
@@ -254,7 +269,7 @@ public final class ExtractRenderer extends MirrorRenderer {
         //?}
             playersPass=false;
             if(shaderPass)ShaderReflection.end();
-            glFrontFace(oldFront);
+            if(!drawWithPipelines)glFrontFace(oldFront);
             redirect=parent.depth==0?null:(RenderTarget)parent.target;
             modelView.popMatrix();
         }
@@ -270,6 +285,11 @@ public final class ExtractRenderer extends MirrorRenderer {
         // Rebuilding the sky renderer here would bind it to the mirror image for good.
         state.shouldResetSkyRenderer=false;
         state.shouldResetChunkLayerSampler=false;
+        //? if >=26.4 {
+        /^// The sky and the clear colour come from the camera state; the reflection keeps the main view's fog.
+        reflectionCameraState.fogType=state.cameraRenderState.fogType;
+        reflectionCameraState.fogData=state.cameraRenderState.fogData;
+        ^///?}
         state.cameraRenderState=reflectionCameraState;
         //? if >=26.3 {
         /^virtual.extractRenderState(reflectionCameraState,delta);
